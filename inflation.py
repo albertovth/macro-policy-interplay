@@ -1,23 +1,20 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from pipeline_utils import ensure_parent_dir, save_csv_report
+from pipeline_utils import ensure_parent_dir, fetch_ssb_single_series, save_csv_report, validate_source_dataframe
 
-# === Load directly from SSB export ===
-URL = "http://www.ssb.no/statbank/sq/10111990"  # <- Your latest valid semicolon-separated export
+# SSB table 14700, total CPI index. Tid uses from(...) on purpose so new months are picked up automatically.
+TABLE_ID = "14700"
+SSB_PARAMS = {
+    "lang": "no",
+    "valueCodes[VareTjenesteGrp]": "00",
+    "valueCodes[ContentsCode]": "KpiIndMnd",
+    "valueCodes[Tid]": "from(2015M01)",
+}
 
-# === Load raw data
-df_raw = pd.read_csv(URL, sep=';', encoding='latin1', skiprows=2)
-
-# === Velg bare tallrekken (rad 0, uten første kolonne)
-kpi_row = df_raw.iloc[0, 1:]
-months = df_raw.columns[1:]
-
-# === Lag DataFrame i langformat ===
-df = pd.DataFrame({
-    "month_str": months,
-    "kpi": kpi_row.values
-})
+# === Load CPI directly from SSB API v2
+df = fetch_ssb_single_series(TABLE_ID, SSB_PARAMS, "inflation.py SSB KPI source")
+df = df.rename(columns={"time_code": "month_str", "value": "kpi"})
 
 # === Rens KPI-verdier ===
 df["kpi"] = (
@@ -28,24 +25,16 @@ df["kpi"] = (
 )
 df["kpi"] = pd.to_numeric(df["kpi"], errors="coerce")
 
-# === Norsk månedskart
-norsk_maaned_map = {
-    "januar": 1, "februar": 2, "mars": 3, "april": 4,
-    "mai": 5, "juni": 6, "juli": 7, "august": 8,
-    "september": 9, "oktober": 10, "november": 11, "desember": 12
-}
-
-def parse_norsk_month(s):
-    try:
-        år, mnd = s.strip().split()
-        mnd_num = norsk_maaned_map[mnd.lower()]
-        return pd.Timestamp(year=int(år), month=mnd_num, day=1)
-    except Exception:
-        return pd.NaT
+def parse_month(s):
+    s = str(s).strip()
+    if len(s) != 7 or s[4] != "M":
+        raise ValueError(f"Unexpected SSB monthly time code: {s}")
+    return pd.Timestamp(year=int(s[:4]), month=int(s[5:7]), day=1)
 
 # === Bruk egendefinert parser
-df["month"] = df["month_str"].apply(parse_norsk_month)
-df.dropna(subset=["month", "kpi"], inplace=True)
+df["month"] = df["month_str"].apply(parse_month)
+df.dropna(subset=["kpi"], inplace=True)
+validate_source_dataframe(df, "inflation.py parsed KPI data", required_columns=["month", "kpi"])
 df = df[["month", "kpi"]].sort_values("month")
 df.set_index("month", inplace=True)
 
