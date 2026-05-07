@@ -49,6 +49,20 @@ def fetch_ssb_single_series(table_id, params, source_name):
     return df
 
 
+def normalize_model_dataset_columns(df):
+    if "exp_inflation" not in df.columns and "inflation_expected" in df.columns:
+        df = df.rename(columns={"inflation_expected": "exp_inflation"})
+    return df
+
+
+def load_model_dataset(path="data/model_dataset.csv", set_index=True):
+    df = pd.read_csv(path, parse_dates=["date"])
+    df = normalize_model_dataset_columns(df)
+    if set_index and "date" in df.columns:
+        df = df.set_index("date")
+    return df
+
+
 def ensure_parent_dir(path):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)

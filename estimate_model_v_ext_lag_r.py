@@ -3,11 +3,10 @@ import statsmodels.api as sm
 import matplotlib.pyplot as plt
 import os
 
-from pipeline_utils import ensure_parent_dir, save_csv_report
+from pipeline_utils import ensure_parent_dir, load_model_dataset, save_csv_report
 
 # === Load dataset ===
-df = pd.read_csv("data/model_dataset.csv", parse_dates=["date"])
-df.set_index("date", inplace=True)
+df = load_model_dataset()
 
 # === Add 12 monthly lags of interest rate gap (r) ===
 for lag in range(1, 13):

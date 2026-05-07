@@ -1,11 +1,11 @@
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from pipeline_utils import ensure_parent_dir
+from pipeline_utils import ensure_parent_dir, load_model_dataset
 
 
-# Load results
-df = pd.read_csv("data/final_model_data.csv", parse_dates=["date"])
+# Load the current merged dataset rather than the optional final_model_data artifact.
+df = load_model_dataset(set_index=False)
 df["fitted_output_gap"] = (
     -0.1397
     + 0.0685 * df["r"]

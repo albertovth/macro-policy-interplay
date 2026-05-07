@@ -1,9 +1,10 @@
 import pandas as pd
 import statsmodels.api as sm
 
+from pipeline_utils import load_model_dataset
+
 # === Load dataset ===
-df = pd.read_csv("data/model_dataset.csv", parse_dates=["date"])
-df.set_index("date", inplace=True)
+df = load_model_dataset()
 
 # === Define regression function ===
 def run_regression(dep_var, indep_var):

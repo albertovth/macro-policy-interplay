@@ -2,11 +2,10 @@ import pandas as pd
 import statsmodels.api as sm
 import os
 
-from pipeline_utils import save_csv_report
+from pipeline_utils import load_model_dataset, save_csv_report
 
 # === Load dataset ===
-df = pd.read_csv("data/model_dataset.csv", parse_dates=["date"])
-df.set_index("date", inplace=True)
+df = load_model_dataset()
 
 # === Compute 12-month average of interest rate ===
 df["r_avg12"] = df["r"].rolling(window=12, min_periods=12).mean()

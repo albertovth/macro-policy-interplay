@@ -3,11 +3,10 @@ import statsmodels.api as sm
 import matplotlib.pyplot as plt
 import os
 
-from pipeline_utils import ensure_parent_dir, save_csv_report
+from pipeline_utils import ensure_parent_dir, load_model_dataset, save_csv_report
 
 # === Load dataset ===
-df = pd.read_csv("data/model_dataset.csv", parse_dates=["date"])
-df.set_index("date", inplace=True)
+df = load_model_dataset()
 
 # === Create 12-month rolling average of r ===
 df["r_avg12"] = df["r"].rolling(window=12).mean()

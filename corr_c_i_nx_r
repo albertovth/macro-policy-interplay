@@ -1,8 +1,10 @@
 import pandas as pd
 from scipy.stats import pearsonr
 
+from pipeline_utils import load_model_dataset
+
 # Last inn datasettet ditt
-df = pd.read_csv("data/model_dataset.csv")
+df = load_model_dataset(set_index=False)
 
 # Sjekk korrelasjon mellom realrentegap og c, i og nx
 for var in ["c", "i", "nx"]:
