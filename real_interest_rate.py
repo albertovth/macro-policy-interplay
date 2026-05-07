@@ -1,6 +1,8 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 
+from pipeline_utils import ensure_parent_dir, save_csv_report
+
 # Last inn styringsrente (start-of-month, flyttet til månedsslutt)
 policy = pd.read_csv("data/policy_rate_cleaned.csv", parse_dates=["date"])
 policy["date"] = policy["date"] + pd.offsets.MonthEnd(0)
@@ -24,7 +26,7 @@ r_neutral = 1.0
 df["r_gap"] = df["r_real"] - r_neutral
 
 # Lagre og visualiser
-df[["policy_rate", "exp_inflation", "r_real", "r_gap"]].to_csv("data/real_interest_rate_gap.csv")
+save_csv_report(df[["policy_rate", "exp_inflation", "r_real", "r_gap"]], "data/real_interest_rate_gap.csv")
 
 plt.figure(figsize=(12, 6))
 plt.plot(df.index, df["r_gap"], label="Reell rentegap", color="tab:red")
@@ -34,5 +36,5 @@ plt.ylabel("Prosent")
 plt.grid(True)
 plt.legend()
 plt.tight_layout()
-plt.savefig("data/real_interest_rate_gap_plot.png")
-plt.show()
+plt.savefig(ensure_parent_dir("data/real_interest_rate_gap_plot.png"))
+plt.close()

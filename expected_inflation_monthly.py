@@ -1,6 +1,8 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 
+from pipeline_utils import ensure_parent_dir, save_csv_report
+
 # === Load expected inflation monthly ===
 df = pd.read_csv("data/expected_inflation_monthly.csv", parse_dates=["date"])
 df.set_index("date", inplace=True)
@@ -22,9 +24,9 @@ plt.ylabel("Prosent")
 plt.grid(True)
 plt.legend()
 plt.tight_layout()
-plt.savefig("data/expected_inflation_monthly_combined.png")
-plt.show()
+plt.savefig(ensure_parent_dir("data/expected_inflation_monthly_combined.png"))
+plt.close()
 
 
 # === Save cleaned dataset (optional) ===
-df.to_csv("data/expected_inflation_cleaned.csv")
+save_csv_report(df, "data/expected_inflation_cleaned.csv")

@@ -1,5 +1,7 @@
 import pandas as pd
 
+from pipeline_utils import save_csv_report
+
 # === Load datasets ===
 df_y = pd.read_csv("data/output_gap_monthly.csv", parse_dates=["month"])
 df_pi = pd.read_csv("data/kpi_cleaned.csv", parse_dates=["month"])
@@ -28,7 +30,7 @@ df_pi = df_pi.reset_index().rename(columns={"index": "date"})
 # === Select and rename columns ===
 df_y = df_y[["date", "output_gap_pct"]]
 df_pi = df_pi[["date", "inflation_pct"]]
-df_pi_exp = df_pi_exp[["date", "kpi_2y_exp"]].rename(columns={"kpi_2y_exp": "inflation_expected"})
+df_pi_exp = df_pi_exp[["date", "kpi_2y_exp"]].rename(columns={"kpi_2y_exp": "exp_inflation"})
 df_r = df_r[["date", "r_gap"]].rename(columns={"r_gap": "r"})
 df_g = df_g[["date", "g_gap_pct"]].rename(columns={"g_gap_pct": "g"})
 df_c = df_c[["date", "c_gap_pct"]].rename(columns={"c_gap_pct": "c"})
@@ -42,12 +44,7 @@ for df in dfs[1:]:
     df_model = df_model.merge(df, on="date", how="inner")
 
 # === Compute inflation surprise ===
-df_model["inflation_surprise"] = df_model["inflation_pct"] - df_model["inflation_expected"]
+df_model["inflation_surprise"] = df_model["inflation_pct"] - df_model["exp_inflation"]
 
 # === Preview and save ===
-print("\nMerged dataset:")
-print(df_model.head())
-print("\nFinal shape:", df_model.shape)
-
-df_model.to_csv("data/model_dataset.csv", index=False)
-
+save_csv_report(df_model, "data/model_dataset.csv", index=False)

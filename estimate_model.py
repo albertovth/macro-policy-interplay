@@ -3,6 +3,8 @@ import statsmodels.api as sm
 import matplotlib.pyplot as plt
 import os
 
+from pipeline_utils import ensure_parent_dir, save_csv_report
+
 # === Load dataset ===
 df = pd.read_csv("data/model_dataset.csv", parse_dates=["date"])
 df.set_index("date", inplace=True)
@@ -34,25 +36,25 @@ plt.figure(figsize=(12,5))
 plt.plot(df.index, y1, label="Actual Output Gap")
 plt.plot(df.index, model1.fittedvalues, label="Fitted Output Gap", linestyle="--")
 plt.legend(); plt.grid(); plt.title("Output Gap: Actual vs Fitted")
-plt.tight_layout(); plt.savefig("results/output_gap_fit.png")
-plt.show()
+plt.tight_layout(); plt.savefig(ensure_parent_dir("results/output_gap_fit.png"))
+plt.close()
 
 plt.figure(figsize=(12,5))
 plt.plot(df.index, y2, label="Actual Inflation Surprise")
 plt.plot(df.index, model2.fittedvalues, label="Fitted Inflation Surprise", linestyle="--")
 plt.legend(); plt.grid(); plt.title("Inflation Surprise: Actual vs Fitted")
-plt.tight_layout(); plt.savefig("results/inflation_surprise_fit.png")
-plt.show()
+plt.tight_layout(); plt.savefig(ensure_parent_dir("results/inflation_surprise_fit.png"))
+plt.close()
 
 # === Save results ===
 coef_df = pd.DataFrame({
     "output_gap": model1.params,
     "inflation_surprise": model2.params
 })
-coef_df.to_csv("results/estimated_coefficients.csv")
+save_csv_report(coef_df, "results/estimated_coefficients.csv")
 
 df["output_gap_fitted"] = model1.fittedvalues
 df["inflation_surprise_fitted"] = model2.fittedvalues
-df.to_csv("results/model_estimates.csv")
+save_csv_report(df, "results/model_estimates.csv")
 
 print("\n✔️ Regressions complete. Results saved in 'results/' folder.")

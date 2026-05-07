@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import pandas as pd
 
-
+from pipeline_utils import ensure_parent_dir
 
 
 # Load results
@@ -22,5 +22,5 @@ plt.ylabel("Percent")
 plt.legend()
 plt.grid(True)
 plt.tight_layout()
-plt.savefig("data/output_gap_fit_vs_actual.png")
-plt.show()
+plt.savefig(ensure_parent_dir("data/output_gap_fit_vs_actual.png"))
+plt.close()

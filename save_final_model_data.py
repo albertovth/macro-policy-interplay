@@ -1,12 +1,11 @@
 import pandas as pd
-import os
 
-# === Paths ===
-DATA_DIR = "data"
-os.makedirs(DATA_DIR, exist_ok=True)
+from pipeline_utils import save_csv_report
 
 # === Load dataset ===
-df = pd.read_csv(f"{DATA_DIR}/model_dataset.csv", parse_dates=["date"])
+df = pd.read_csv("data/model_dataset.csv", parse_dates=["date"])
+if "exp_inflation" not in df.columns and "inflation_expected" in df.columns:
+    df = df.rename(columns={"inflation_expected": "exp_inflation"})
 df.set_index("date", inplace=True)
 
 # === Select relevant variables ===
@@ -23,6 +22,4 @@ df_final = df[[
 df_final.rename(columns={"exp_inflation": "kpi_2y_exp"}, inplace=True)
 
 # === Save final model dataset ===
-df_final.reset_index().to_csv(f"{DATA_DIR}/final_model_data.csv", index=False)
-print("Saved final dataset to data/final_model_data.csv")
-
+save_csv_report(df_final.reset_index(), "data/final_model_data.csv", index=False)

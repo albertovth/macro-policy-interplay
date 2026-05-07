@@ -2,6 +2,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import statsmodels.api as sm
 
+from pipeline_utils import ensure_parent_dir, save_csv_report
+
 # === Parameters ===
 URL1 = "http://www.ssb.no/statbank/sq/10112000"
 URL2 = "http://www.ssb.no/statbank/sq/10112001"
@@ -38,7 +40,7 @@ cycle, trend = sm.tsa.filters.hpfilter(df_trade['net_export'], lamb=HP_LAMBDA)
 df_trade['nx_gap_pct'] = 100 * (df_trade['net_export'] - trend) / trend
 
 # === Save outputs ===
-df_trade[['net_export', 'nx_gap_pct']].to_csv("data/gap_net_export.csv")
+save_csv_report(df_trade[['net_export', 'nx_gap_pct']], "data/gap_net_export.csv")
 
 # === Plot ===
 plt.figure(figsize=(10, 5))
@@ -50,5 +52,5 @@ plt.ylabel("Percent")
 plt.grid(True)
 plt.legend()
 plt.tight_layout()
-plt.savefig("data/net_export_gap_plot.png")
-plt.show()
+plt.savefig(ensure_parent_dir("data/net_export_gap_plot.png"))
+plt.close()

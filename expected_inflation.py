@@ -1,6 +1,8 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 
+from pipeline_utils import ensure_parent_dir
+
 # Read the file with correct separator
 df = pd.read_csv("data/forventet_inflasjon.csv", sep=";", decimal=",")
 
@@ -27,5 +29,5 @@ plt.ylabel("Percent")
 plt.grid(True)
 plt.legend()
 plt.tight_layout()
-plt.savefig("data/expected_inflation.png")
-plt.show()
+plt.savefig(ensure_parent_dir("data/expected_inflation.png"))
+plt.close()

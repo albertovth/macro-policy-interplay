@@ -2,6 +2,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import statsmodels.api as sm
 
+from pipeline_utils import ensure_parent_dir, save_csv_report
+
 # === Parameters ===
 URL = "http://www.ssb.no/statbank/sq/10111974"
 HP_LAMBDA = 14400
@@ -22,7 +24,7 @@ cycle, trend = sm.tsa.filters.hpfilter(df['gov_demand'], lamb=HP_LAMBDA)
 df['g_gap_pct'] = 100 * (df['gov_demand'] - trend) / trend
 
 # === Save outputs ===
-df[['gov_demand', 'g_gap_pct']].to_csv("data/gov_demand_gap.csv")
+save_csv_report(df[['gov_demand', 'g_gap_pct']], "data/gov_demand_gap.csv")
 
 # === Plot ===
 plt.figure(figsize=(10, 5))
@@ -34,5 +36,5 @@ plt.ylabel("Percent")
 plt.grid(True)
 plt.legend()
 plt.tight_layout()
-plt.savefig("data/gov_demand_gap_plot.png")
-plt.show()
+plt.savefig(ensure_parent_dir("data/gov_demand_gap_plot.png"))
+plt.close()

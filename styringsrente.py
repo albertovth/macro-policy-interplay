@@ -1,5 +1,7 @@
 import pandas as pd
 
+from pipeline_utils import save_csv_report
+
 # Last inn data
 df = pd.read_csv("data/IR.csv", sep=";", encoding="utf-8")
 
@@ -27,6 +29,4 @@ monthly_df = (
 )
 
 # Lagre resultatet
-monthly_df.to_csv("data/policy_rate_cleaned.csv")
-
-print(monthly_df.head())
+save_csv_report(monthly_df, "data/policy_rate_cleaned.csv")

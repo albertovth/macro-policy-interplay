@@ -1,6 +1,8 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 
+from pipeline_utils import ensure_parent_dir, save_csv_report
+
 # === Load directly from SSB export ===
 URL = "http://www.ssb.no/statbank/sq/10111990"  # <- Your latest valid semicolon-separated export
 
@@ -59,8 +61,8 @@ plt.ylabel("Indeksverdi")
 plt.grid(True)
 plt.legend()
 plt.tight_layout()
-plt.savefig("data/kpi_index.png")
-plt.show()
+plt.savefig(ensure_parent_dir("data/kpi_index.png"))
+plt.close()
 
 # === Plott inflasjon
 plt.figure(figsize=(12, 6))
@@ -72,8 +74,8 @@ plt.ylabel("Prosent")
 plt.grid(True)
 plt.legend()
 plt.tight_layout()
-plt.savefig("data/kpi_inflation_pct.png")
-plt.show()
+plt.savefig(ensure_parent_dir("data/kpi_inflation_pct.png"))
+plt.close()
 
 # === Lagre data
-df.to_csv("data/kpi_cleaned.csv")
+save_csv_report(df, "data/kpi_cleaned.csv")

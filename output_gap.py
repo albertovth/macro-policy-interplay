@@ -1,11 +1,8 @@
 import pandas as pd
 import statsmodels.api as sm
 import matplotlib.pyplot as plt
-import os
 
-
-# Ensure output folder exists
-os.makedirs("data", exist_ok=True)
+from pipeline_utils import ensure_parent_dir, save_csv_report
 
 
 # === Parameters ===
@@ -39,7 +36,7 @@ cycle, trend = sm.tsa.filters.hpfilter(df['gdp'], lamb=HP_LAMBDA)
 df['output_gap_pct'] = 100 * (df['gdp'] - trend) / trend
 
 # === Save output ===
-df.to_csv("data/output_gap_monthly.csv")
+save_csv_report(df, "data/output_gap_monthly.csv")
 
 # === Plot ===
 plt.figure(figsize=(10, 5))
@@ -51,5 +48,5 @@ plt.ylabel("Percent")
 plt.grid(True)
 plt.legend()
 plt.tight_layout()
-plt.savefig("data/output_gap_monthly.png")
-plt.show()
+plt.savefig(ensure_parent_dir("data/output_gap_monthly.png"))
+plt.close()

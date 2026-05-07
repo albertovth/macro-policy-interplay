@@ -3,6 +3,8 @@ import statsmodels.api as sm
 import os
 import matplotlib.pyplot as plt
 
+from pipeline_utils import ensure_parent_dir, save_csv_report
+
 # === Load dataset ===
 df = pd.read_csv("data/model_dataset.csv", parse_dates=["date"])
 df.set_index("date", inplace=True)
@@ -37,12 +39,12 @@ plt.title("Real Interest Rate: Actual vs Fitted")
 plt.grid()
 plt.legend()
 plt.tight_layout()
-plt.savefig("results/interest_rate_response_fit.png")
-plt.show()
+plt.savefig(ensure_parent_dir("results/interest_rate_response_fit.png"))
+plt.close()
 
 # === Save coefficients and fitted values ===
-model.params.to_csv("results/interest_rate_response_coefficients.csv")
+save_csv_report(model.params.to_frame("coefficient"), "results/interest_rate_response_coefficients.csv")
 df_reg["r_fitted"] = model.fittedvalues
-df_reg[["r", "r_fitted"]].to_csv("results/interest_rate_response_values.csv")
+save_csv_report(df_reg[["r", "r_fitted"]], "results/interest_rate_response_values.csv")
 
 print("\n✔️ Regression complete. Results saved in 'results/' folder.")

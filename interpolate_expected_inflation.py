@@ -1,5 +1,7 @@
 import pandas as pd
 
+from pipeline_utils import save_csv_report
+
 # Load CSV with correct separator and decimal
 df = pd.read_csv("data/forventet_inflasjon.csv", sep=";", decimal=".")
 
@@ -19,9 +21,4 @@ monthly_df = df.reindex(monthly_index).interpolate(method="linear", limit_direct
 monthly_df.index.name = "date"
 
 # Save to CSV
-monthly_df.to_csv("data/expected_inflation_monthly.csv")
-
-# Show preview
-print("Monthly data shape:", monthly_df.shape)
-print(monthly_df.head(12))
-
+save_csv_report(monthly_df, "data/expected_inflation_monthly.csv")

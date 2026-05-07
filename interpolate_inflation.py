@@ -1,5 +1,7 @@
 import pandas as pd
 
+from pipeline_utils import save_csv_report
+
 # === Last inn data
 df = pd.read_csv("data/kpi_cleaned.csv", parse_dates=["month"])
 
@@ -23,8 +25,4 @@ monthly_df = df.reindex(monthly_index).interpolate(method="linear", limit_direct
 monthly_df.index.name = "date"
 
 # === Lagre resultat
-monthly_df.to_csv("data/kpi_monthly_interpolated.csv")
-
-# === Forhåndsvis
-print("Interpolert KPI-data:")
-print(monthly_df.head(12))
+save_csv_report(monthly_df, "data/kpi_monthly_interpolated.csv")

@@ -3,6 +3,8 @@ import statsmodels.api as sm
 import matplotlib.pyplot as plt
 import os
 
+from pipeline_utils import ensure_parent_dir, save_csv_report
+
 # === Load dataset ===
 df = pd.read_csv("data/model_dataset.csv", parse_dates=["date"])
 df.set_index("date", inplace=True)
@@ -42,21 +44,21 @@ plt.figure(figsize=(12, 5))
 plt.plot(df_model.index, y1, label="Actual Output Gap")
 plt.plot(df_model.index, model1_hac.fittedvalues, label="Fitted Output Gap", linestyle="--")
 plt.legend(); plt.grid(); plt.title("Output Gap: Actual vs Fitted")
-plt.tight_layout(); plt.savefig("results/output_gap_fit.png")
-plt.show()
+plt.tight_layout(); plt.savefig(ensure_parent_dir("results/output_gap_fit.png"))
+plt.close()
 
 plt.figure(figsize=(12, 5))
 plt.plot(df_model.index, y2, label="Actual Inflation Surprise")
 plt.plot(df_model.index, model2_hac.fittedvalues, label="Fitted Inflation Surprise", linestyle="--")
 plt.legend(); plt.grid(); plt.title("Inflation Surprise: Actual vs Fitted")
-plt.tight_layout(); plt.savefig("results/inflation_surprise_fit.png")
-plt.show()
+plt.tight_layout(); plt.savefig(ensure_parent_dir("results/inflation_surprise_fit.png"))
+plt.close()
 
 # === Save coefficients ===
 coef1 = pd.Series(model1_hac.params, name="output_gap")
 coef2 = pd.Series(model2_hac.params, name="inflation_surprise")
 coef_df = pd.concat([coef1, coef2], axis=1)
-coef_df.to_csv("results/estimated_coefficients.csv")
+save_csv_report(coef_df, "results/estimated_coefficients.csv")
 
 # === Save detailed stats ===
 stats1 = pd.DataFrame({
@@ -70,11 +72,11 @@ stats2 = pd.DataFrame({
     "pval_infl_surprise": model2_hac.pvalues,
 })
 stats_df = stats1.join(stats2, how="outer")
-stats_df.to_csv("results/estimated_coefficients_detailed.csv")
+save_csv_report(stats_df, "results/estimated_coefficients_detailed.csv")
 
 # === Save fitted values ===
 df_model["output_gap_fitted"] = model1_hac.fittedvalues
 df_model["inflation_surprise_fitted"] = model2_hac.fittedvalues
-df_model.to_csv("results/model_estimates.csv")
+save_csv_report(df_model, "results/model_estimates.csv")
 
 print("\n✔️ Regressions complete. Results saved in 'results/' folder.")
