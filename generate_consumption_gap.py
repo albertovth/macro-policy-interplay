@@ -2,21 +2,27 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import statsmodels.api as sm
 
-from pipeline_utils import ensure_parent_dir, save_csv_report
+from pipeline_utils import ensure_parent_dir, fetch_ssb_single_series, save_csv_report, validate_source_dataframe
 
 # === Parameters ===
-URL = "http://www.ssb.no/statbank/sq/10111998"
+# SSB table 11721, household and NPISH consumption in fixed prices, seasonally adjusted.
+# Tid uses from(...) on purpose so new months are picked up automatically.
+TABLE_ID = "11721"
+SSB_PARAMS = {
+    "lang": "no",
+    "valueCodes[Makrost]": "koh.nrpriv",
+    "valueCodes[ContentsCode]": "FastePriserSesJust",
+    "valueCodes[Tid]": "from(2016M01)",
+}
 HP_LAMBDA = 14400
 
 # === Load and clean ===
-df = pd.read_csv(URL, sep=';', skiprows=2, encoding='latin1')
-
-# Keep relevant columns
-df = df[['måned', 'Faste 2022-priser, sesongjustert (mill. kr)']]
-df.columns = ['month', 'consumption']
+df = fetch_ssb_single_series(TABLE_ID, SSB_PARAMS, "generate_consumption_gap.py SSB consumption source")
+df = df.rename(columns={"time_code": "month", "value": "consumption"})
 df['month'] = pd.to_datetime(df['month'], format='%YM%m')
 df['consumption'] = pd.to_numeric(df['consumption'], errors='coerce')
 df.dropna(inplace=True)
+validate_source_dataframe(df, "generate_consumption_gap.py parsed consumption data", required_columns=['month', 'consumption'])
 df.set_index('month', inplace=True)
 
 # === HP filter to get gap ===

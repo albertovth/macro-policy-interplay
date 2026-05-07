@@ -2,28 +2,39 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import statsmodels.api as sm
 
-from pipeline_utils import ensure_parent_dir, save_csv_report
+from pipeline_utils import ensure_parent_dir, fetch_ssb_single_series, save_csv_report, validate_source_dataframe
 
 # === Parameters ===
-URL1 = "http://www.ssb.no/statbank/sq/10112000"
-URL2 = "http://www.ssb.no/statbank/sq/10112001"
+# SSB table 11721, exports and imports in fixed prices, seasonally adjusted.
+# Tid uses from(...) on purpose so new months are picked up automatically.
+TABLE_ID = "11721"
+EXPORT_PARAMS = {
+    "lang": "no",
+    "valueCodes[Makrost]": "eks.nrtot",
+    "valueCodes[ContentsCode]": "FastePriserSesJust",
+    "valueCodes[Tid]": "from(2016M01)",
+}
+IMPORT_PARAMS = {
+    "lang": "no",
+    "valueCodes[Makrost]": "imp.nrtot",
+    "valueCodes[ContentsCode]": "FastePriserSesJust",
+    "valueCodes[Tid]": "from(2016M01)",
+}
 HP_LAMBDA = 14400
 
 # === Load and clean ===
-df1 = pd.read_csv(URL1, sep=';', skiprows=2, encoding='latin1')
-df2 = pd.read_csv(URL2, sep=';', skiprows=2, encoding='latin1') 
-
-# Keep relevant columns
-df1 = df1[['måned', 'Faste 2022-priser, sesongjustert (mill. kr)']]
-df2 = df2[['måned', 'Faste 2022-priser, sesongjustert (mill. kr)']]
-df1.columns = ['month', 'export']
-df2.columns = ['month', 'import']
+df1 = fetch_ssb_single_series(TABLE_ID, EXPORT_PARAMS, "generate_net_export_gap.py SSB export source")
+df2 = fetch_ssb_single_series(TABLE_ID, IMPORT_PARAMS, "generate_net_export_gap.py SSB import source")
+df1 = df1.rename(columns={"time_code": "month", "value": "export"})
+df2 = df2.rename(columns={"time_code": "month", "value": "import"})
 df1['month'] = pd.to_datetime(df1['month'], format='%YM%m')
 df2['month'] = pd.to_datetime(df2['month'], format='%YM%m')
 df1['export'] = pd.to_numeric(df1['export'], errors='coerce')
 df2['import'] = pd.to_numeric(df2['import'], errors='coerce')
 df1.dropna(inplace=True)
 df2.dropna(inplace=True)
+validate_source_dataframe(df1, "generate_net_export_gap.py parsed export data", required_columns=['month', 'export'])
+validate_source_dataframe(df2, "generate_net_export_gap.py parsed import data", required_columns=['month', 'import'])
 df1.set_index('month', inplace=True)
 df2.set_index('month', inplace=True)
 
