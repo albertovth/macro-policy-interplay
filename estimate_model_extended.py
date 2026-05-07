@@ -5,6 +5,8 @@ import os
 
 from pipeline_utils import ensure_parent_dir, load_model_dataset, save_csv_report
 
+RESULT_PREFIX = "results/extended"
+
 # === Load dataset ===
 df = load_model_dataset()
 
@@ -42,14 +44,14 @@ plt.figure(figsize=(12, 5))
 plt.plot(df.index, y1, label="Actual Output Gap")
 plt.plot(df.index, model1.fittedvalues, label="Fitted Output Gap", linestyle="--")
 plt.legend(); plt.grid(); plt.title("Output Gap: Actual vs Fitted (Extended)")
-plt.tight_layout(); plt.savefig(ensure_parent_dir("results/output_gap_fit_extended.png"))
+plt.tight_layout(); plt.savefig(ensure_parent_dir(f"{RESULT_PREFIX}_output_gap_fit.png"))
 plt.close()
 
 plt.figure(figsize=(12, 5))
 plt.plot(df.index, y2, label="Actual Inflation Surprise")
 plt.plot(df.index, model2.fittedvalues, label="Fitted Inflation Surprise", linestyle="--")
 plt.legend(); plt.grid(); plt.title("Inflation Surprise: Actual vs Fitted (Extended)")
-plt.tight_layout(); plt.savefig(ensure_parent_dir("results/inflation_surprise_fit_extended.png"))
+plt.tight_layout(); plt.savefig(ensure_parent_dir(f"{RESULT_PREFIX}_inflation_surprise_fit.png"))
 plt.close()
 
 # === Save results ===
@@ -57,12 +59,12 @@ coef_df = pd.DataFrame({
     "output_gap": model1.params,
     "inflation_surprise": model2.params
 })
-save_csv_report(coef_df, "results/estimated_coefficients_extended.csv")
+save_csv_report(coef_df, f"{RESULT_PREFIX}_estimated_coefficients.csv")
 
 # Save extended dataset with fitted values
 fitted_df = df.copy()
 fitted_df["output_gap_fitted"] = model1.fittedvalues
 fitted_df["inflation_surprise_fitted"] = model2.fittedvalues
-save_csv_report(fitted_df, "results/model_estimates_extended.csv")
+save_csv_report(fitted_df, f"{RESULT_PREFIX}_model_estimates.csv")
 
 print("\n✔️ Extended regressions complete. Results saved in 'results/' folder.")

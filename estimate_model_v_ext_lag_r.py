@@ -5,6 +5,8 @@ import os
 
 from pipeline_utils import ensure_parent_dir, load_model_dataset, save_csv_report
 
+RESULT_PREFIX = "results/lagged_r"
+
 # === Load dataset ===
 df = load_model_dataset()
 
@@ -49,7 +51,7 @@ plt.legend()
 plt.grid()
 plt.title("Output Gap: Actual vs Fitted")
 plt.tight_layout()
-plt.savefig(ensure_parent_dir("results/output_gap_fit.png"))
+plt.savefig(ensure_parent_dir(f"{RESULT_PREFIX}_output_gap_fit.png"))
 plt.close()
 
 plt.figure(figsize=(12, 5))
@@ -59,14 +61,14 @@ plt.legend()
 plt.grid()
 plt.title("Inflation Surprise: Actual vs Fitted")
 plt.tight_layout()
-plt.savefig(ensure_parent_dir("results/inflation_surprise_fit.png"))
+plt.savefig(ensure_parent_dir(f"{RESULT_PREFIX}_inflation_surprise_fit.png"))
 plt.close()
 
 # === Save coefficients ===
 coef1 = pd.Series(model1_hac.params, name="output_gap")
 coef2 = pd.Series(model2_hac.params, name="inflation_surprise")
 coef_df = pd.concat([coef1, coef2], axis=1)
-save_csv_report(coef_df, "results/estimated_coefficients.csv")
+save_csv_report(coef_df, f"{RESULT_PREFIX}_estimated_coefficients.csv")
 
 # === Save detailed stats (matching by index) ===
 stats1 = pd.DataFrame({
@@ -80,11 +82,11 @@ stats2 = pd.DataFrame({
     "pval_infl_surprise": model2_hac.pvalues,
 })
 stats_df = stats1.join(stats2, how="outer")
-save_csv_report(stats_df, "results/estimated_coefficients_detailed.csv")
+save_csv_report(stats_df, f"{RESULT_PREFIX}_estimated_coefficients_detailed.csv")
 
 # === Save fitted values ===
 df["output_gap_fitted"] = model1_hac.fittedvalues
 df["inflation_surprise_fitted"] = model2_hac.fittedvalues
-save_csv_report(df, "results/model_estimates.csv")
+save_csv_report(df, f"{RESULT_PREFIX}_model_estimates.csv")
 
 print("\n✔️ Regressions complete. Results saved in 'results/' folder.")

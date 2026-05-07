@@ -1,8 +1,10 @@
 import matplotlib.pyplot as plt
 import pandas as pd
+import os
 
 from pipeline_utils import ensure_parent_dir, load_model_dataset
 
+os.makedirs("results", exist_ok=True)
 
 # Load the current merged dataset rather than the optional final_model_data artifact.
 df = load_model_dataset(set_index=False)
@@ -22,5 +24,5 @@ plt.ylabel("Percent")
 plt.legend()
 plt.grid(True)
 plt.tight_layout()
-plt.savefig(ensure_parent_dir("data/output_gap_fit_vs_actual.png"))
+plt.savefig(ensure_parent_dir("results/output_gap_equation_fit_vs_actual.png"))
 plt.close()

@@ -5,6 +5,8 @@ import os
 
 from pipeline_utils import ensure_parent_dir, load_model_dataset, save_csv_report
 
+RESULT_PREFIX = "results/baseline"
+
 # === Load dataset ===
 df = load_model_dataset()
 
@@ -35,14 +37,14 @@ plt.figure(figsize=(12,5))
 plt.plot(df.index, y1, label="Actual Output Gap")
 plt.plot(df.index, model1.fittedvalues, label="Fitted Output Gap", linestyle="--")
 plt.legend(); plt.grid(); plt.title("Output Gap: Actual vs Fitted")
-plt.tight_layout(); plt.savefig(ensure_parent_dir("results/output_gap_fit.png"))
+plt.tight_layout(); plt.savefig(ensure_parent_dir(f"{RESULT_PREFIX}_output_gap_fit.png"))
 plt.close()
 
 plt.figure(figsize=(12,5))
 plt.plot(df.index, y2, label="Actual Inflation Surprise")
 plt.plot(df.index, model2.fittedvalues, label="Fitted Inflation Surprise", linestyle="--")
 plt.legend(); plt.grid(); plt.title("Inflation Surprise: Actual vs Fitted")
-plt.tight_layout(); plt.savefig(ensure_parent_dir("results/inflation_surprise_fit.png"))
+plt.tight_layout(); plt.savefig(ensure_parent_dir(f"{RESULT_PREFIX}_inflation_surprise_fit.png"))
 plt.close()
 
 # === Save results ===
@@ -50,10 +52,22 @@ coef_df = pd.DataFrame({
     "output_gap": model1.params,
     "inflation_surprise": model2.params
 })
-save_csv_report(coef_df, "results/estimated_coefficients.csv")
+save_csv_report(coef_df, f"{RESULT_PREFIX}_estimated_coefficients.csv")
+
+stats1 = pd.DataFrame({
+    "coef_output_gap": model1.params,
+    "se_output_gap": model1.bse,
+    "pval_output_gap": model1.pvalues,
+})
+stats2 = pd.DataFrame({
+    "coef_infl_surprise": model2.params,
+    "se_infl_surprise": model2.bse,
+    "pval_infl_surprise": model2.pvalues,
+})
+save_csv_report(stats1.join(stats2, how="outer"), f"{RESULT_PREFIX}_estimated_coefficients_detailed.csv")
 
 df["output_gap_fitted"] = model1.fittedvalues
 df["inflation_surprise_fitted"] = model2.fittedvalues
-save_csv_report(df, "results/model_estimates.csv")
+save_csv_report(df, f"{RESULT_PREFIX}_model_estimates.csv")
 
 print("\n✔️ Regressions complete. Results saved in 'results/' folder.")
