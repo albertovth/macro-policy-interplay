@@ -48,6 +48,14 @@ PRIVATE_DEMAND_MAP = {
     "normal": {"c": 0.0, "i": 0.0, "nx": 0.0},
     "strong": {"c": 1.0, "i": 1.5, "nx": 0.0},
 }
+NEUTRAL_VALUES = {
+    "r_avg12": 0.0,
+    "g": 0.0,
+    "c": 0.0,
+    "i": 0.0,
+    "nx": 0.0,
+    "exp_inflation": 2.0,
+}
 
 
 def require_file(path: Path) -> None:
@@ -121,22 +129,73 @@ def compute_inflation_surprise(
     return total
 
 
-def make_scenario_frame(horizon: int, assumptions: dict[str, float], coefficients: pd.DataFrame) -> pd.DataFrame:
-    output_gap_pct = compute_output_gap(coefficients, assumptions)
-    inflation_surprise = compute_inflation_surprise(coefficients, assumptions, output_gap_pct)
-    inflation_pct = assumptions["exp_inflation"] + inflation_surprise
-    return pd.DataFrame(
-        {
-            "period": list(range(1, horizon + 1)),
-            "output_gap_pct": [output_gap_pct] * horizon,
-            "inflation_surprise": [inflation_surprise] * horizon,
-            "inflation_pct": [inflation_pct] * horizon,
-        }
-    )
+def interpolate_value(start: float, end: float, step_index: int, total_steps: int) -> float:
+    if total_steps <= 1:
+        return start
+    weight = step_index / (total_steps - 1)
+    return start + (end - start) * weight
+
+
+def scenario_assumption_sequence(
+    scenario_path: str, horizon: int, assumptions: dict[str, float]
+) -> list[dict[str, float]]:
+    if scenario_path == "constant":
+        return [assumptions.copy() for _ in range(horizon)]
+
+    if scenario_path == "gradual normalization":
+        sequence = []
+        for idx in range(horizon):
+            row = {"const": 1.0}
+            for key, neutral in NEUTRAL_VALUES.items():
+                row[key] = interpolate_value(assumptions[key], neutral, idx, horizon)
+            sequence.append(row)
+        return sequence
+
+    shock_months = max(1, horizon // 3)
+    normalize_months = max(1, horizon - shock_months)
+    sequence = []
+    for idx in range(horizon):
+        if idx < shock_months:
+            sequence.append(assumptions.copy())
+            continue
+        row = {"const": 1.0}
+        normalize_idx = idx - shock_months
+        for key, neutral in NEUTRAL_VALUES.items():
+            row[key] = interpolate_value(assumptions[key], neutral, normalize_idx, normalize_months)
+        sequence.append(row)
+    return sequence
+
+
+def make_scenario_frame(
+    horizon: int, scenario_path: str, assumptions: dict[str, float], coefficients: pd.DataFrame
+) -> pd.DataFrame:
+    rows = []
+    for period, period_assumptions in enumerate(
+        scenario_assumption_sequence(scenario_path, horizon, assumptions), start=1
+    ):
+        output_gap_pct = compute_output_gap(coefficients, period_assumptions)
+        inflation_surprise = compute_inflation_surprise(coefficients, period_assumptions, output_gap_pct)
+        inflation_pct = period_assumptions["exp_inflation"] + inflation_surprise
+        rows.append(
+            {
+                "period": period,
+                "r_avg12": period_assumptions["r_avg12"],
+                "g": period_assumptions["g"],
+                "c": period_assumptions["c"],
+                "i": period_assumptions["i"],
+                "nx": period_assumptions["nx"],
+                "exp_inflation": period_assumptions["exp_inflation"],
+                "output_gap_pct": output_gap_pct,
+                "inflation_surprise": inflation_surprise,
+                "inflation_pct": inflation_pct,
+            }
+        )
+    return pd.DataFrame(rows)
 
 
 def assumptions_table(
     mode: str,
+    scenario_path: str,
     policy_rate: float | None,
     fiscal_stance: str | None,
     private_context: str | None,
@@ -149,6 +208,7 @@ def assumptions_table(
                 {"item": "policy rate, %", "value": policy_rate},
                 {"item": "expected inflation, %", "value": assumptions["exp_inflation"]},
                 {"item": "implied r_avg12", "value": assumptions["r_avg12"]},
+                {"item": "scenario path", "value": scenario_path},
                 {"item": "fiscal stance", "value": fiscal_stance},
                 {"item": "implied g", "value": assumptions["g"]},
                 {"item": "private demand context", "value": private_context},
@@ -158,8 +218,34 @@ def assumptions_table(
             ]
         )
     else:
+        rows.append({"item": "scenario path", "value": scenario_path})
         for key in ["r_avg12", "g", "c", "i", "nx", "exp_inflation"]:
             rows.append({"item": key, "value": assumptions[key]})
+    return pd.DataFrame(rows)
+
+
+def scenario_path_summary(scenario: pd.DataFrame) -> pd.DataFrame:
+    first_row = scenario.iloc[0]
+    last_row = scenario.iloc[-1]
+    rows = []
+    for column in [
+        "r_avg12",
+        "g",
+        "c",
+        "i",
+        "nx",
+        "exp_inflation",
+        "output_gap_pct",
+        "inflation_surprise",
+        "inflation_pct",
+    ]:
+        rows.append(
+            {
+                "variable": column,
+                "month_1": first_row[column],
+                f"month_{len(scenario)}": last_row[column],
+            }
+        )
     return pd.DataFrame(rows)
 
 
@@ -184,6 +270,11 @@ with st.sidebar:
     st.header("Scenario Controls")
     mode = st.radio("Interface mode", ["Simple", "Advanced"], index=0)
     horizon = st.selectbox("Scenario horizon", [12, 24, 36], index=0)
+    scenario_path = st.selectbox(
+        "Scenario path",
+        ["constant", "gradual normalization", "temporary shock"],
+        index=0,
+    )
 
     policy_rate = None
     fiscal_stance = None
@@ -267,7 +358,7 @@ with st.sidebar:
             ),
         }
 
-scenario = make_scenario_frame(horizon, assumptions, coefficients)
+scenario = make_scenario_frame(horizon, scenario_path, assumptions, coefficients)
 
 metric_col1, metric_col2, metric_col3 = st.columns(3)
 metric_col1.metric("Estimated output gap", f"{scenario['output_gap_pct'].iloc[0]:.2f}%")
@@ -276,6 +367,7 @@ metric_col3.metric("Estimated inflation", f"{scenario['inflation_pct'].iloc[0]:.
 
 chart_data = scenario.set_index("period")
 st.subheader("Conditional scenario path under selected assumptions")
+st.caption("This is a conditional scenario path under selected assumptions, not a forecast.")
 
 chart_col1, chart_col2 = st.columns(2)
 with chart_col1:
@@ -290,7 +382,14 @@ st.line_chart(chart_data[["inflation_pct"]], use_container_width=True)
 
 st.subheader("Scenario assumptions")
 st.dataframe(
-    assumptions_table(mode, policy_rate, fiscal_stance, private_context, assumptions),
+    assumptions_table(mode, scenario_path, policy_rate, fiscal_stance, private_context, assumptions),
+    use_container_width=True,
+    hide_index=True,
+)
+
+st.subheader("Scenario path summary")
+st.dataframe(
+    scenario_path_summary(scenario),
     use_container_width=True,
     hide_index=True,
 )
