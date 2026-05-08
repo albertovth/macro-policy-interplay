@@ -59,9 +59,10 @@ plt.close()
 
 # === Save coefficients ===
 # Canonical files intentionally mirror the rolling-average-rate specification for app use.
-coef1 = pd.Series(model1_hac.params, name="output_gap")
-coef2 = pd.Series(model2_hac.params, name="inflation_surprise")
+coef1 = pd.Series(model1_hac.params, index=X1.columns, name="output_gap")
+coef2 = pd.Series(model2_hac.params, index=X2.columns, name="inflation_surprise")
 coef_df = pd.concat([coef1, coef2], axis=1)
+coef_df.index.name = "term"
 save_csv_report(coef_df, f"{RESULT_PREFIX}_estimated_coefficients.csv")
 save_csv_report(coef_df, "results/estimated_coefficients.csv")
 
@@ -70,13 +71,14 @@ stats1 = pd.DataFrame({
     "coef_output_gap": model1_hac.params,
     "se_output_gap": model1_hac.bse,
     "pval_output_gap": model1_hac.pvalues,
-})
+}, index=X1.columns)
 stats2 = pd.DataFrame({
     "coef_infl_surprise": model2_hac.params,
     "se_infl_surprise": model2_hac.bse,
     "pval_infl_surprise": model2_hac.pvalues,
-})
+}, index=X2.columns)
 stats_df = stats1.join(stats2, how="outer")
+stats_df.index.name = "term"
 save_csv_report(stats_df, f"{RESULT_PREFIX}_estimated_coefficients_detailed.csv")
 save_csv_report(stats_df, "results/estimated_coefficients_detailed.csv")
 
